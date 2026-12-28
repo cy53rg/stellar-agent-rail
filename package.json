@@ -1,0 +1,79 @@
+{
+  "name": "stellar-agent-rail",
+  "version": "0.1.0",
+  "description": "TypeScript SDK, 7-tool stdio MCP server, CLI, and HTTP 402 x402 payment and Horizon preflight rail for autonomous AI agents on Stellar.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "stellar-agent-rail": "./dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config/networks.d.ts",
+      "import": "./dist/config/networks.js"
+    },
+    "./horizon": {
+      "types": "./dist/horizon/preflight.d.ts",
+      "import": "./dist/horizon/preflight.js"
+    },
+    "./x402": {
+      "types": "./dist/x402/index.d.ts",
+      "import": "./dist/x402/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/server.d.ts",
+      "import": "./dist/mcp/server.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev:mcp": "tsx src/mcp/server.ts",
+    "dev:cli": "tsx src/cli/index.ts",
+    "proof:testnet": "node scripts/live-testnet-proof.mjs",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\""
+  },
+  "keywords": [
+    "stellar",
+    "horizon",
+    "soroban",
+    "x402",
+    "http-402",
+    "usdc",
+    "xlm",
+    "sep-0007",
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "payments",
+    "preflight"
+  ],
+  "author": "MeshFrontLab",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "@stellar/stellar-sdk": "^13.3.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}
