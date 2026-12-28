@@ -9,6 +9,7 @@ Autonomous AI agent payment (HTTP 402 x402) and Horizon/Soroban preflight rail f
 ## Links
 - **GitHub Repository:** `https://github.com/cy53rg/stellar-agent-rail`
 - **Live Interactive Workbench (GitHub Pages):** `https://cy53rg.github.io/stellar-agent-rail/`
+- **Playable Demo Walkthrough:** `https://cy53rg.github.io/stellar-agent-rail/#demo`
 - **On-Chain Stellar Testnet Proof JSON:** `https://github.com/cy53rg/stellar-agent-rail/blob/main/docs/TESTNET_PROOF.json`
 - **Live Verified Testnet Tx #1 (2.5 XLM x402 Market Oracle):** `https://stellar.expert/explorer/testnet/tx/03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11`
 - **Live Verified Testnet Tx #2 (1.25 XLM x402 Soroban Audit):** `https://stellar.expert/explorer/testnet/tx/d51d90e527b2025895a117f837931f241ab275a23f8e02f3d6a2abe7d929f2a3`
@@ -46,7 +47,7 @@ Executed against Stellar Testnet Protocol 30 (`horizon-testnet.stellar.org` and 
 - `@stellar/stellar-sdk` v13
 - `@modelcontextprotocol/sdk` v1.12 (`StdioServerTransport` + `InMemoryTransport` E2E tests)
 - `zod` v3.24
-- `vitest` v3.2 (20 passing unit + E2E tests)
+- `vitest` v3.2 (22 passing unit + E2E tests including TOCTOU concurrent replay lock, anti-memo-spoofing, and cross-resource challenge replay guards)
 - GitHub Actions CI + GitHub Pages
 
 ## Team

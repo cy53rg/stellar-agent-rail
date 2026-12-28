@@ -322,4 +322,83 @@ describe("Stellar x402 payment verification", () => {
     );
     expect(replay402.status).toBe(402);
   });
+
+  it("blocks concurrent TOCTOU replay races on the same transaction hash", async () => {
+    const memo = "x402:1234567890abcdef1234567";
+    const replayStore = new MemoryReplayStore();
+    const slowFetch: FetchLike = async (input) => {
+      await new Promise((r) => setTimeout(r, 40));
+      return makeHorizonMock({ memo })(input);
+    };
+
+    const [r1, r2] = await Promise.all([
+      verifyStellarX402Payment({
+        txHash,
+        recipient,
+        amount: "2.5",
+        asset: "XLM",
+        memo,
+        network: "testnet",
+        replayStore,
+        fetchImpl: slowFetch
+      }),
+      verifyStellarX402Payment({
+        txHash,
+        recipient,
+        amount: "2.5",
+        asset: "XLM",
+        memo,
+        network: "testnet",
+        replayStore,
+        fetchImpl: slowFetch
+      })
+    ]);
+
+    const verifiedCount = [r1, r2].filter((r) => r.verified).length;
+    expect(verifiedCount).toBe(1);
+    const rejected = [r1, r2].find((r) => !r.verified);
+    expect(rejected?.reason).toContain("Concurrent replay detected");
+  });
+
+  it("rejects arbitrary X-Payment-Memo spoofing and cross-resource challenge reuse", async () => {
+    const fetchMock = makeHorizonMock({ memo: "arbitrary-old-memo" });
+    const guarded = withStellarX402(
+      () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      {
+        recipient,
+        amount: "1.0",
+        asset: "XLM",
+        network: "testnet",
+        fetchImpl: fetchMock
+      }
+    );
+
+    // 1. Spoofing an arbitrary memo without a server-issued challengeId must fail.
+    const spoofed = await guarded(
+      new Request("https://agent.example/api/expensive", {
+        headers: {
+          "X-Payment-Tx": txHash,
+          "X-Payment-Memo": "arbitrary-old-memo"
+        }
+      })
+    );
+    expect(spoofed.status).toBe(402);
+    const spoofedBody = (await spoofed.json()) as { error: string };
+    expect(spoofedBody.error).toBe("invalid_or_missing_challenge");
+
+    // 2. Reusing a challenge issued for /api/ping on /api/expensive must fail.
+    const ping402 = await guarded(new Request("https://agent.example/api/ping"));
+    const pingBody = (await ping402.json()) as { challenge: { challengeId: string } };
+    const crossResource = await guarded(
+      new Request("https://agent.example/api/expensive", {
+        headers: {
+          "X-Payment-Tx": txHash,
+          "X-Payment-Challenge-Id": pingBody.challenge.challengeId
+        }
+      })
+    );
+    expect(crossResource.status).toBe(402);
+    const crossBody = (await crossResource.json()) as { error: string };
+    expect(crossBody.error).toBe("challenge_resource_mismatch");
+  });
 });

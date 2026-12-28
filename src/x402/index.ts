@@ -358,6 +358,17 @@ function operationMatchesAsset(
   );
 }
 
+const inFlightVerifications = new WeakMap<ReplayStore, Set<string>>();
+
+function getInFlightSet(store: ReplayStore): Set<string> {
+  let set = inFlightVerifications.get(store);
+  if (!set) {
+    set = new Set<string>();
+    inFlightVerifications.set(store, set);
+  }
+  return set;
+}
+
 export async function verifyStellarX402Payment(
   input: VerifyStellarX402Input
 ): Promise<StellarX402VerificationResult> {
@@ -383,6 +394,12 @@ export async function verifyStellarX402Payment(
     ...extra
   });
 
+  if (requiredStroops <= 0n) {
+    return fail("Required payment amount must be strictly greater than zero.");
+  }
+  if (!input.memo || Buffer.byteLength(input.memo, "utf8") > 28) {
+    return fail("Expected Stellar MEMO_TEXT must be 1 to 28 UTF-8 bytes.");
+  }
   if (!/^[a-f0-9]{64}$/.test(txHash)) {
     return fail("Invalid Stellar transaction hash format (expected 64 lowercase hex characters).");
   }
@@ -392,6 +409,14 @@ export async function verifyStellarX402Payment(
   if (input.replayStore?.has(txHash)) {
     return fail("Replay detected: transaction hash has already been redeemed.");
   }
+
+  const inFlight = input.replayStore ? getInFlightSet(input.replayStore) : undefined;
+  if (inFlight?.has(txHash)) {
+    return fail("Concurrent replay detected: transaction verification is already in progress.");
+  }
+  inFlight?.add(txHash);
+
+  try {
 
   const txRes = await fetchImpl(`${cfg.horizonUrl}/transactions/${txHash}`, {
     headers: { Accept: "application/json" }
@@ -538,6 +563,9 @@ export async function verifyStellarX402Payment(
     paidAmount,
     memo: input.memo
   };
+  } finally {
+    inFlight?.delete(txHash);
+  }
 }
 
 export interface WithStellarX402Options {
@@ -551,6 +579,7 @@ export interface WithStellarX402Options {
   horizonUrl?: string;
   fetchImpl?: FetchLike;
   description?: string;
+  allowStatelessMemo?: boolean;
 }
 
 export type FetchHandler = (
@@ -594,6 +623,14 @@ export function withStellarX402(
   const activeChallenges = new Map<string, StellarX402Challenge>();
 
   return async (request: Request): Promise<Response> => {
+    const now = Date.now();
+    for (const [cid, ch] of activeChallenges.entries()) {
+      const exp = Date.parse(ch.expiresAt);
+      if (!Number.isNaN(exp) && now > exp + 60_000) {
+        activeChallenges.delete(cid);
+      }
+    }
+
     const url = new URL(request.url);
     const resource = `${url.pathname}${url.search}`;
     const payment = extractPaymentHeader(request);
@@ -628,13 +665,26 @@ export function withStellarX402(
     }
 
     const challenge = payment.challengeId ? activeChallenges.get(payment.challengeId) : undefined;
-    const expectedMemo = challenge?.memo ?? payment.memo;
+    if (challenge && challenge.resource !== resource) {
+      return new Response(
+        JSON.stringify({
+          error: "challenge_resource_mismatch",
+          message: `Challenge ${challenge.challengeId} was issued for "${challenge.resource}", not "${resource}".`
+        }),
+        {
+          status: 402,
+          headers: { "Content-Type": "application/json" }
+        }
+      );
+    }
+
+    const expectedMemo = challenge?.memo ?? (options.allowStatelessMemo ? payment.memo : undefined);
 
     if (!expectedMemo) {
       return new Response(
         JSON.stringify({
-          error: "missing_challenge_binding",
-          message: "Provide X-Payment-Challenge-Id from the HTTP 402 challenge (or X-Payment-Memo)."
+          error: "invalid_or_missing_challenge",
+          message: "Provide a valid, active X-Payment-Challenge-Id returned by an HTTP 402 challenge."
         }),
         {
           status: 402,
