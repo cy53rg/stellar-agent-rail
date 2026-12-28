@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-12-28T14:49:49.993Z",
+  "network": "testnet",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "sorobanRpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPreflight": {
+    "verdict": "PASS",
+    "horizonVersion": "30.0.0-b3ff4119cc99ebcc8048334f5ec64e78c16d1666",
+    "horizonLatestLedger": 6489140,
+    "protocolVersion": 30,
+    "sorobanStatus": "healthy",
+    "sorobanLatestLedger": 6489140
+  },
+  "accounts": {
+    "agentPayer": {
+      "publicKey": "GAXYSXPV4MOPK5KZEOU6F36PJ6A5SJ2D43HCUAYOW4LKVIXTB6UYABWP",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/account/GAXYSXPV4MOPK5KZEOU6F36PJ6A5SJ2D43HCUAYOW4LKVIXTB6UYABWP",
+      "preflightVerdict": "PASS",
+      "xlmBalanceBeforePayments": "10000.0000000",
+      "minReserve": "1.0000000"
+    },
+    "merchantProvider": {
+      "publicKey": "GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/account/GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF",
+      "preflightVerdict": "PASS",
+      "xlmBalanceBeforePayments": "10000.0000000"
+    }
+  },
+  "testnetUsdcPreflight": {
+    "asset": "USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "verdict": "PASS",
+    "homeDomain": "centre.io",
+    "authorizedAccounts": 267637,
+    "riskFlags": [
+      "AUTH_REVOCABLE"
+    ],
+    "explorerUrl": "https://stellar.expert/explorer/testnet/asset/USDC-GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+  },
+  "transactions": [
+    {
+      "label": "x402 Market Oracle Payment",
+      "resource": "/api/v1/market-oracle",
+      "challengeId": "stx_edb8330141acc5ca41d42097",
+      "memo": "x402:9b22dd9c640f4b9eb6b9e07",
+      "amount": "2.5000000",
+      "asset": "XLM",
+      "txHash": "03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11",
+      "ledger": 6489144,
+      "createdAt": "2026-12-28T14:49:41Z",
+      "verified": true,
+      "replayBlockedOnSecondAttempt": true,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11",
+      "paymentUri": "web+stellar:pay?destination=GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF&amount=2.5000000&memo=x402%3A9b22dd9c640f4b9eb6b9e07&memo_type=MEMO_TEXT&msg=x402+payment+for+Stellar+Market+Oracle+query&network_passphrase=Test+SDF+Network+%3B+September+2015"
+    },
+    {
+      "label": "x402 Soroban Audit Payment",
+      "resource": "/api/v1/soroban-audit",
+      "challengeId": "stx_d69b84aa23d1c3c48646c162",
+      "memo": "x402:83d36f574697b312aaab02c",
+      "amount": "1.2500000",
+      "asset": "XLM",
+      "txHash": "d51d90e527b2025895a117f837931f241ab275a23f8e02f3d6a2abe7d929f2a3",
+      "ledger": 6489145,
+      "createdAt": "2026-12-28T14:49:46Z",
+      "verified": true,
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/d51d90e527b2025895a117f837931f241ab275a23f8e02f3d6a2abe7d929f2a3",
+      "paymentUri": "web+stellar:pay?destination=GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF&amount=1.2500000&memo=x402%3A83d36f574697b312aaab02c&memo_type=MEMO_TEXT&msg=x402+payment+for+Soroban+contract+preflight+audit&network_passphrase=Test+SDF+Network+%3B+September+2015"
+    }
+  ],
+  "middlewareE2E": {
+    "unpaidHttpStatus": 402,
+    "verifiedHttpStatus": 200,
+    "verifiedHeader": "true"
+  }
+}

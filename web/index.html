@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>stellar-agent-rail | Live Stellar x402 &amp; Horizon Preflight Workbench</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-alt: #162036;
+      --border: #233252;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --pass: #22c55e;
+      --warn: #f59e0b;
+      --fail: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #111f3f 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #06101f;
+      font-family: var(--mono);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+    select, input, textarea {
+      background: #0a1020;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .mono { font-family: var(--mono); font-size: 0.84rem; }
+    main { padding: 28px 0 64px; }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 880px) {
+      .hero, .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sub {
+      margin: 0 0 16px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      letter-spacing: 0.04em;
+    }
+    .badge-PASS { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-WARN { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-FAIL { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-INFO { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .output {
+      margin-top: 14px;
+      background: #060a14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 320px;
+      overflow: auto;
+      color: #cfe0ff;
+    }
+    .proof-list {
+      display: grid;
+      gap: 10px;
+    }
+    .proof-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.83rem;
+    }
+    .proof-item a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .proof-item a:hover { text-decoration: underline; }
+    .checks {
+      margin-top: 10px;
+      display: grid;
+      gap: 6px;
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.83rem;
+      background: #0a1020;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <div class="logo">S*</div>
+        <div>
+          <h1>stellar-agent-rail</h1>
+          <p>Autonomous AI Agent Payment (x402) &amp; Horizon Preflight Workbench by MeshFrontLab</p>
+        </div>
+      </div>
+      <div class="nav-controls">
+        <select id="globalNetwork" aria-label="Stellar Network" style="width:auto;">
+          <option value="testnet" selected>Stellar Testnet</option>
+          <option value="mainnet">Stellar Public Mainnet</option>
+        </select>
+        <a class="pill" href="https://github.com/cy53rg/stellar-agent-rail" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="pill" href="https://github.com/cy53rg/stellar-agent-rail/blob/main/docs/TESTNET_PROOF.json" target="_blank" rel="noopener">Testnet Proof JSON</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="card">
+        <h2>
+          <span>Live Network &amp; Soroban RPC Health</span>
+          <span id="netBadge" class="badge badge-INFO">READY</span>
+        </h2>
+        <p class="sub">Queries Stellar Horizon and Soroban RPC live from your browser to verify ledger sync, protocol version, and smart contract readiness.</p>
+        <div class="btn-row">
+          <button id="btnCheckNetwork">Run Live Network Preflight</button>
+        </div>
+        <div id="netChecks" class="checks"></div>
+        <pre id="netOutput" class="output">Click "Run Live Network Preflight" to inspect live Horizon and Soroban RPC telemetry.</pre>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Verified Testnet Settlement Proof</span>
+          <span class="badge badge-PASS">LIVE ON-CHAIN</span>
+        </h2>
+        <p class="sub">Real Stellar Testnet transactions carrying deterministic 28-byte x402 memos settled and verified via Horizon.</p>
+        <div class="proof-list">
+          <div class="proof-item">
+            <div><strong>Tx #1: x402 Market Oracle (2.5 XLM)</strong> | Ledger #6489144</div>
+            <div class="mono">Memo: x402:9b22dd9c640f4b9eb6b9e07</div>
+            <div>
+              <a href="https://stellar.expert/explorer/testnet/tx/03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11" target="_blank" rel="noopener">View on Stellar.Expert</a>
+              &nbsp;|&nbsp;
+              <button class="secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="loadPresetTx(1)">Load in Verifier</button>
+            </div>
+          </div>
+          <div class="proof-item">
+            <div><strong>Tx #2: x402 Soroban Audit (1.25 XLM)</strong> | Ledger #6489145</div>
+            <div class="mono">Memo: x402:83d36f574697b312aaab02c</div>
+            <div>
+              <a href="https://stellar.expert/explorer/testnet/tx/d51d90e527b2025895a117f837931f241ab275a23f8e02f3d6a2abe7d929f2a3" target="_blank" rel="noopener">View on Stellar.Expert</a>
+              &nbsp;|&nbsp;
+              <button class="secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="loadPresetTx(2)">Load in Verifier</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>
+          <span>1. Account &amp; Trustline Preflight</span>
+          <span id="accBadge" class="badge badge-INFO">IDLE</span>
+        </h2>
+        <p class="sub">Checks account funding, exact XLM base reserve headroom, USDC/custom trustline authorization, clawback flags, and signer thresholds before an agent pays.</p>
+        <div class="field">
+          <label for="accAddress">Stellar Public Key (G...)</label>
+          <input id="accAddress" class="mono" value="GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF" />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="accAsset">Asset (XLM, USDC, or CODE:ISSUER)</label>
+            <input id="accAsset" class="mono" value="XLM" />
+          </div>
+          <div class="field">
+            <label for="accRole">Counterparty Role</label>
+            <select id="accRole">
+              <option value="recipient" selected>Recipient</option>
+              <option value="payer">Payer</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btnPreflightAccount">Run Account Preflight</button>
+          <button class="secondary" onclick="fillAccountPreset('payer')">Agent Payer</button>
+          <button class="secondary" onclick="fillAccountPreset('merchant')">Merchant</button>
+          <button class="secondary" onclick="fillAccountPreset('usdc')">Check USDC Trustline</button>
+        </div>
+        <div id="accChecks" class="checks"></div>
+        <pre id="accOutput" class="output">Run preflight to inspect live Horizon account state.</pre>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>2. Asset &amp; Issuer Risk Preflight</span>
+          <span id="assetBadge" class="badge badge-INFO">IDLE</span>
+        </h2>
+        <p class="sub">Inspects issuer auth_required, auth_revocable, auth_clawback_enabled flags, home_domain metadata, and authorized holder footprint.</p>
+        <div class="field">
+          <label for="assetSpec">Asset Specifier</label>
+          <input id="assetSpec" class="mono" value="USDC" />
+        </div>
+        <div class="btn-row">
+          <button id="btnPreflightAsset">Inspect Asset</button>
+          <button class="secondary" onclick="document.getElementById('assetSpec').value='USDC'; runAssetPreflight();">Canonical USDC</button>
+          <button class="secondary" onclick="document.getElementById('assetSpec').value='XLM'; runAssetPreflight();">Native XLM</button>
+        </div>
+        <div id="assetChecks" class="checks"></div>
+        <pre id="assetOutput" class="output">Click "Inspect Asset" to query Horizon issuer and liquidity stats.</pre>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>
+          <span>3. HTTP 402 x402 Challenge Builder</span>
+          <span class="badge badge-INFO">SEP-0007</span>
+        </h2>
+        <p class="sub">Derives a deterministic 28-byte ASCII Stellar MEMO_TEXT hash (x402:&lt;23-hex&gt;) and standards-compliant web+stellar:pay URI.</p>
+        <div class="field">
+          <label for="chRecipient">Recipient Stellar Public Key</label>
+          <input id="chRecipient" class="mono" value="GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF" />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="chAmount">Amount</label>
+            <input id="chAmount" class="mono" value="2.5000000" />
+          </div>
+          <div class="field">
+            <label for="chAsset">Asset</label>
+            <input id="chAsset" class="mono" value="XLM" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="chResource">Protected Resource Path</label>
+          <input id="chResource" class="mono" value="/api/v1/market-oracle" />
+        </div>
+        <div class="btn-row">
+          <button id="btnBuildChallenge">Generate x402 Challenge</button>
+        </div>
+        <pre id="chOutput" class="output">Click "Generate x402 Challenge" to compute the deterministic 28-byte memo and HTTP 402 payload.</pre>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>4. Live Stellar x402 Receipt Verifier</span>
+          <span id="txBadge" class="badge badge-INFO">IDLE</span>
+        </h2>
+        <p class="sub">Verifies any Stellar Testnet or Mainnet transaction directly against Horizon for successful settlement, exact stroops paid, asset match, and 28-byte x402 memo binding.</p>
+        <div class="field">
+          <label for="vTxHash">Transaction Hash (64 hex chars)</label>
+          <input id="vTxHash" class="mono" value="03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11" />
+        </div>
+        <div class="field">
+          <label for="vRecipient">Expected Recipient</label>
+          <input id="vRecipient" class="mono" value="GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF" />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="vAmount">Min Required Amount</label>
+            <input id="vAmount" class="mono" value="2.5000000" />
+          </div>
+          <div class="field">
+            <label for="vAsset">Asset</label>
+            <input id="vAsset" class="mono" value="XLM" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="vMemo">Expected 28-byte x402 Memo</label>
+          <input id="vMemo" class="mono" value="x402:9b22dd9c640f4b9eb6b9e07" />
+        </div>
+        <div class="btn-row">
+          <button id="btnVerifyTx">Verify Live on Horizon</button>
+          <button class="secondary" onclick="loadPresetTx(1)">Preset Tx #1</button>
+          <button class="secondary" onclick="loadPresetTx(2)">Preset Tx #2</button>
+        </div>
+        <pre id="txOutput" class="output">Click "Verify Live on Horizon" to verify the real Testnet x402 receipt.</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Built by <strong>MeshFrontLab</strong> for Stellar Hacks: Full Orbit. MIT Licensed.
+      <a href="https://github.com/cy53rg/stellar-agent-rail" target="_blank" rel="noopener">github.com/cy53rg/stellar-agent-rail</a>
+    </div>
+  </footer>
+
+  <script>
+    const NETWORKS = {
+      testnet: {
+        label: "Stellar Testnet",
+        horizon: "https://horizon-testnet.stellar.org",
+        soroban: "https://soroban-testnet.stellar.org",
+        passphrase: "Test SDF Network ; September 2015",
+        explorer: "https://stellar.expert/explorer/testnet",
+        usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+      },
+      mainnet: {
+        label: "Stellar Public Mainnet",
+        horizon: "https://horizon.stellar.org",
+        soroban: "https://mainnet.sorobanrpc.com",
+        passphrase: "Public Global Stellar Network ; September 2015",
+        explorer: "https://stellar.expert/explorer/public",
+        usdcIssuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+      }
+    };
+
+    const PRESET_ACCOUNTS = {
+      payer: "GAXYSXPV4MOPK5KZEOU6F36PJ6A5SJ2D43HCUAYOW4LKVIXTB6UYABWP",
+      merchant: "GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF"
+    };
+
+    const PRESET_TXS = {
+      1: {
+        txHash: "03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11",
+        recipient: "GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF",
+        amount: "2.5000000",
+        asset: "XLM",
+        memo: "x402:9b22dd9c640f4b9eb6b9e07"
+      },
+      2: {
+        txHash: "d51d90e527b2025895a117f837931f241ab275a23f8e02f3d6a2abe7d929f2a3",
+        recipient: "GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF",
+        amount: "1.2500000",
+        asset: "XLM",
+        memo: "x402:83d36f574697b312aaab02c"
+      }
+    };
+
+    function getNet() {
+      const name = document.getElementById("globalNetwork").value;
+      return { name, ...NETWORKS[name] };
+    }
+
+    function setBadge(id, status) {
+      const el = document.getElementById(id);
+      el.textContent = status;
+      el.className = "badge badge-" + (["PASS", "WARN", "FAIL"].includes(status) ? status : "INFO");
+    }
+
+    function renderChecks(containerId, checks) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      for (const c of checks) {
+        const row = document.createElement("div");
+        row.className = "check-row";
+        const b = document.createElement("span");
+        b.className = "badge badge-" + c.status;
+        b.textContent = c.status;
+        const txt = document.createElement("div");
+        txt.innerHTML = "<strong>" + escapeHtml(c.label) + ":</strong> " + escapeHtml(c.detail);
+        row.appendChild(b);
+        row.appendChild(txt);
+        el.appendChild(row);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function toStroops(dec) {
+      const raw = String(dec).trim();
+      if (!/^\d+(\.\d{1,7})?$/.test(raw)) throw new Error("Invalid decimal amount: " + raw);
+      const [w, f = ""] = raw.split(".");
+      return BigInt(w) * 10000000n + BigInt(f.padEnd(7, "0"));
+    }
+
+    function fromStroops(s) {
+      const neg = s < 0n;
+      const abs = neg ? -s : s;
+      return (neg ? "-" : "") + (abs / 10000000n).toString() + "." + (abs % 10000000n).toString().padStart(7, "0");
+    }
+
+    function parseAsset(spec, net) {
+      const s = spec.trim();
+      const up = s.toUpperCase();
+      if (up === "XLM" || up === "NATIVE") return { type: "native", code: "XLM", canonical: "XLM" };
+      if (up === "USDC") return { type: "credit_alphanum4", code: "USDC", issuer: net.usdcIssuer, canonical: "USDC:" + net.usdcIssuer };
+      const [code, issuer] = s.split(":");
+      if (!code || !issuer) throw new Error("Use XLM, USDC, or CODE:GISSUER");
+      return { type: code.length <= 4 ? "credit_alphanum4" : "credit_alphanum12", code, issuer, canonical: code + ":" + issuer };
+    }
+
+    async function runNetworkPreflight() {
+      const net = getNet();
+      setBadge("netBadge", "INFO");
+      document.getElementById("netOutput").textContent = "Querying Horizon and Soroban RPC...";
+      const checks = [];
+      try {
+        const t0 = performance.now();
+        const [hRes, sRes] = await Promise.all([
+          fetch(net.horizon + "/"),
+          fetch(net.soroban, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" })
+          })
+        ]);
+        const ms = Math.round(performance.now() - t0);
+        const hData = hRes.ok ? await hRes.json() : null;
+        const sData = sRes.ok ? await sRes.json() : null;
+
+        if (hData) {
+          checks.push({
+            label: "Horizon API",
+            status: "PASS",
+            detail: "v" + hData.horizon_version + " at ledger #" + hData.history_latest_ledger + " (protocol v" + hData.current_protocol_version + ")"
+          });
+          const lag = Math.abs(hData.core_latest_ledger - hData.history_latest_ledger);
+          checks.push({
+            label: "Horizon Sync Lag",
+            status: lag <= 5 ? "PASS" : "WARN",
+            detail: "Core #" + hData.core_latest_ledger + " vs Horizon #" + hData.history_latest_ledger + " (lag: " + lag + ")"
+          });
+        } else {
+          checks.push({ label: "Horizon API", status: "FAIL", detail: "HTTP " + hRes.status });
+        }
+
+        if (sData && sData.result) {
+          const healthy = String(sData.result.status).toLowerCase() === "healthy";
+          checks.push({
+            label: "Soroban RPC",
+            status: healthy ? "PASS" : "WARN",
+            detail: "status=" + sData.result.status + ", latestLedger=#" + sData.result.latestLedger + " (" + ms + "ms)"
+          });
+        } else {
+          checks.push({ label: "Soroban RPC", status: "FAIL", detail: "HTTP " + sRes.status });
+        }
+
+        const verdict = checks.some(c => c.status === "FAIL") ? "FAIL" : checks.some(c => c.status === "WARN") ? "WARN" : "PASS";
+        setBadge("netBadge", verdict);
+        renderChecks("netChecks", checks);
+        document.getElementById("netOutput").textContent = JSON.stringify({ network: net.name, verdict, latencyMs: ms, horizon: hData, soroban: sData && sData.result }, null, 2);
+      } catch (err) {
+        setBadge("netBadge", "FAIL");
+        document.getElementById("netOutput").textContent = "Error: " + err.message;
+      }
+    }
+
+    async function runAccountPreflight() {
+      const net = getNet();
+      const accountId = document.getElementById("accAddress").value.trim();
+      const assetRaw = document.getElementById("accAsset").value.trim() || "XLM";
+      const role = document.getElementById("accRole").value;
+      const checks = [];
+      setBadge("accBadge", "INFO");
+      document.getElementById("accOutput").textContent = "Querying Horizon /accounts/" + accountId + "...";
+      try {
+        const asset = parseAsset(assetRaw, net);
+        const res = await fetch(net.horizon + "/accounts/" + encodeURIComponent(accountId));
+        if (res.status === 404) {
+          checks.push({ label: "Account Funded", status: "FAIL", detail: "Unfunded (HTTP 404 on " + net.label + ")" });
+          setBadge("accBadge", "FAIL");
+          renderChecks("accChecks", checks);
+          document.getElementById("accOutput").textContent = JSON.stringify({ exists: false, verdict: "FAIL" }, null, 2);
+          return;
+        }
+        const acc = await res.json();
+        checks.push({ label: "Account Funded", status: "PASS", detail: "Sequence " + acc.sequence + ", subentries: " + acc.subentry_count });
+
+        const native = acc.balances.find(b => b.asset_type === "native");
+        const bal = toStroops(native ? native.balance : "0");
+        const liab = toStroops(native && native.selling_liabilities ? native.selling_liabilities : "0");
+        const minRes = BigInt(Math.max(2, 2 + acc.subentry_count + (acc.num_sponsoring || 0) - (acc.num_sponsored || 0))) * 5000000n;
+        const spendable = bal - liab - minRes > 0n ? bal - liab - minRes : 0n;
+        checks.push({
+          label: "XLM Reserve Headroom",
+          status: spendable > 5000000n ? "PASS" : role === "payer" ? "FAIL" : "WARN",
+          detail: "Balance " + fromStroops(bal) + " XLM, min reserve " + fromStroops(minRes) + " XLM, spendable " + fromStroops(spendable) + " XLM"
+        });
+
+        if (asset.type !== "native") {
+          const tl = acc.balances.find(b => b.asset_code === asset.code && b.asset_issuer === asset.issuer);
+          if (!tl) {
+            checks.push({ label: asset.code + " Trustline", status: "FAIL", detail: "Missing trustline for " + asset.canonical });
+          } else {
+            checks.push({
+              label: asset.code + " Trustline",
+              status: tl.is_authorized === false ? "FAIL" : "PASS",
+              detail: "Balance " + tl.balance + " / limit " + tl.limit + " (clawback=" + Boolean(tl.is_clawback_enabled) + ")"
+            });
+          }
+        }
+
+        const totalWeight = acc.signers.reduce((sum, s) => sum + s.weight, 0);
+        checks.push({
+          label: "Signer Thresholds",
+          status: totalWeight < acc.thresholds.med_threshold ? "FAIL" : acc.signers.length > 1 ? "WARN" : "PASS",
+          detail: acc.signers.length + " signer(s), total weight " + totalWeight + ", med_threshold " + acc.thresholds.med_threshold
+        });
+
+        const verdict = checks.some(c => c.status === "FAIL") ? "FAIL" : checks.some(c => c.status === "WARN") ? "WARN" : "PASS";
+        setBadge("accBadge", verdict);
+        renderChecks("accChecks", checks);
+        document.getElementById("accOutput").textContent = JSON.stringify({
+          accountId,
+          network: net.name,
+          verdict,
+          xlm: { balance: fromStroops(bal), minReserve: fromStroops(minRes), spendable: fromStroops(spendable) },
+          flags: acc.flags,
+          explorerUrl: net.explorer + "/account/" + accountId
+        }, null, 2);
+      } catch (err) {
+        setBadge("accBadge", "FAIL");
+        document.getElementById("accOutput").textContent = "Error: " + err.message;
+      }
+    }
+
+    async function runAssetPreflight() {
+      const net = getNet();
+      const raw = document.getElementById("assetSpec").value.trim();
+      const checks = [];
+      setBadge("assetBadge", "INFO");
+      document.getElementById("assetOutput").textContent = "Querying Horizon issuer and /assets...";
+      try {
+        const asset = parseAsset(raw, net);
+        if (asset.type === "native") {
+          checks.push({ label: "Native XLM", status: "PASS", detail: "Protocol native asset, zero issuer counterparty risk." });
+          setBadge("assetBadge", "PASS");
+          renderChecks("assetChecks", checks);
+          document.getElementById("assetOutput").textContent = JSON.stringify({ asset, verdict: "PASS" }, null, 2);
+          return;
+        }
+        const [issRes, astRes] = await Promise.all([
+          fetch(net.horizon + "/accounts/" + encodeURIComponent(asset.issuer)),
+          fetch(net.horizon + "/assets?asset_code=" + encodeURIComponent(asset.code) + "&asset_issuer=" + encodeURIComponent(asset.issuer))
+        ]);
+        if (!issRes.ok) {
+          checks.push({ label: "Issuer Account", status: "FAIL", detail: "Issuer not found (HTTP " + issRes.status + ")" });
+          setBadge("assetBadge", "FAIL");
+          renderChecks("assetChecks", checks);
+          return;
+        }
+        const iss = await issRes.json();
+        const ast = astRes.ok ? await astRes.json() : {};
+        const rec = ast._embedded && ast._embedded.records ? ast._embedded.records[0] : null;
+        checks.push({ label: "Issuer Exists", status: "PASS", detail: "home_domain=" + (iss.home_domain || "none") });
+        checks.push({
+          label: "Issuer Flags",
+          status: iss.flags.auth_clawback_enabled || iss.flags.auth_required ? "WARN" : "PASS",
+          detail: "auth_required=" + iss.flags.auth_required + ", auth_revocable=" + iss.flags.auth_revocable + ", clawback=" + iss.flags.auth_clawback_enabled
+        });
+        if (rec) {
+          checks.push({
+            label: "Adoption & Supply",
+            status: rec.accounts.authorized > 0 ? "PASS" : "WARN",
+            detail: rec.accounts.authorized.toLocaleString() + " authorized holders, " + rec.balances.authorized + " " + asset.code
+          });
+        }
+        const verdict = checks.some(c => c.status === "FAIL") ? "FAIL" : checks.some(c => c.status === "WARN") ? "WARN" : "PASS";
+        setBadge("assetBadge", verdict);
+        renderChecks("assetChecks", checks);
+        document.getElementById("assetOutput").textContent = JSON.stringify({
+          asset,
+          verdict,
+          homeDomain: iss.home_domain,
+          flags: iss.flags,
+          holders: rec ? rec.accounts.authorized : 0,
+          supply: rec ? rec.balances.authorized : "0"
+        }, null, 2);
+      } catch (err) {
+        setBadge("assetBadge", "FAIL");
+        document.getElementById("assetOutput").textContent = "Error: " + err.message;
+      }
+    }
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function buildChallenge() {
+      const net = getNet();
+      const recipient = document.getElementById("chRecipient").value.trim();
+      const amount = document.getElementById("chAmount").value.trim();
+      const assetRaw = document.getElementById("chAsset").value.trim() || "XLM";
+      const resource = document.getElementById("chResource").value.trim() || "/api/resource";
+      try {
+        const asset = parseAsset(assetRaw, net);
+        const stroops = toStroops(amount);
+        const formattedAmount = fromStroops(stroops);
+        const randBytes = new Uint8Array(12);
+        crypto.getRandomValues(randBytes);
+        const challengeId = "stx_" + Array.from(randBytes).map(b => b.toString(16).padStart(2, "0")).join("");
+        const preimage = ["stellar-x402-v1", net.name, challengeId, resource, recipient, asset.canonical, stroops.toString()].join("|");
+        const digest = await sha256Hex(preimage);
+        const memo = "x402:" + digest.slice(0, 23);
+
+        const params = new URLSearchParams();
+        params.set("destination", recipient);
+        params.set("amount", formattedAmount);
+        if (asset.type !== "native") {
+          params.set("asset_code", asset.code);
+          params.set("asset_issuer", asset.issuer);
+        }
+        params.set("memo", memo);
+        params.set("memo_type", "MEMO_TEXT");
+        params.set("msg", "x402 payment for " + resource);
+        params.set("network_passphrase", net.passphrase);
+        const paymentUri = "web+stellar:pay?" + params.toString();
+
+        document.getElementById("chOutput").textContent = JSON.stringify({
+          version: "stellar-x402-v1",
+          network: net.name,
+          challengeId,
+          recipient,
+          amount: formattedAmount,
+          asset: asset.canonical,
+          memo,
+          memoByteLength: memo.length,
+          paymentUri
+        }, null, 2);
+      } catch (err) {
+        document.getElementById("chOutput").textContent = "Error: " + err.message;
+      }
+    }
+
+    async function verifyLiveTx() {
+      const net = getNet();
+      const txHash = document.getElementById("vTxHash").value.trim().toLowerCase();
+      const recipient = document.getElementById("vRecipient").value.trim();
+      const amount = document.getElementById("vAmount").value.trim();
+      const assetRaw = document.getElementById("vAsset").value.trim() || "XLM";
+      const expectedMemo = document.getElementById("vMemo").value.trim();
+      setBadge("txBadge", "INFO");
+      document.getElementById("txOutput").textContent = "Fetching transaction and operations from Stellar Horizon...";
+
+      try {
+        const asset = parseAsset(assetRaw, net);
+        const reqStroops = toStroops(amount);
+        const [txRes, opsRes] = await Promise.all([
+          fetch(net.horizon + "/transactions/" + txHash),
+          fetch(net.horizon + "/transactions/" + txHash + "/operations?limit=100")
+        ]);
+        if (!txRes.ok) {
+          setBadge("txBadge", "FAIL");
+          document.getElementById("txOutput").textContent = JSON.stringify({ verified: false, reason: "Transaction not found (HTTP " + txRes.status + ")" }, null, 2);
+          return;
+        }
+        const tx = await txRes.json();
+        const opsBody = opsRes.ok ? await opsRes.json() : { _embedded: { records: [] } };
+        const ops = (opsBody._embedded && opsBody._embedded.records) || [];
+
+        let paidStroops = 0n;
+        for (const op of ops) {
+          if (!op.transaction_successful) continue;
+          const matchAsset = asset.type === "native"
+            ? (op.asset_type === "native" || op.type === "create_account")
+            : (op.asset_code === asset.code && op.asset_issuer === asset.issuer);
+          if ((op.type === "payment" || op.type === "path_payment_strict_receive" || op.type === "path_payment_strict_send") && op.to === recipient && matchAsset && op.amount) {
+            paidStroops += toStroops(op.amount);
+          }
+        }
+
+        const memoMatch = tx.memo_type === "text" && tx.memo === expectedMemo;
+        const amountMatch = paidStroops >= reqStroops;
+        const verified = Boolean(tx.successful && memoMatch && amountMatch);
+        setBadge("txBadge", verified ? "PASS" : "FAIL");
+        document.getElementById("txOutput").textContent = JSON.stringify({
+          verified,
+          network: net.name,
+          txHash: tx.hash,
+          ledger: tx.ledger,
+          createdAt: tx.created_at,
+          payer: tx.source_account,
+          recipient,
+          asset: asset.canonical,
+          requiredAmount: fromStroops(reqStroops),
+          paidAmount: fromStroops(paidStroops),
+          memoOnChain: tx.memo,
+          memoMatched: memoMatch,
+          explorerUrl: net.explorer + "/tx/" + tx.hash
+        }, null, 2);
+      } catch (err) {
+        setBadge("txBadge", "FAIL");
+        document.getElementById("txOutput").textContent = "Error: " + err.message;
+      }
+    }
+
+    function fillAccountPreset(kind) {
+      document.getElementById("globalNetwork").value = "testnet";
+      if (kind === "payer") {
+        document.getElementById("accAddress").value = PRESET_ACCOUNTS.payer;
+        document.getElementById("accAsset").value = "XLM";
+        document.getElementById("accRole").value = "payer";
+      } else if (kind === "merchant") {
+        document.getElementById("accAddress").value = PRESET_ACCOUNTS.merchant;
+        document.getElementById("accAsset").value = "XLM";
+        document.getElementById("accRole").value = "recipient";
+      } else {
+        document.getElementById("accAddress").value = PRESET_ACCOUNTS.merchant;
+        document.getElementById("accAsset").value = "USDC";
+        document.getElementById("accRole").value = "recipient";
+      }
+      runAccountPreflight();
+    }
+
+    function loadPresetTx(num) {
+      document.getElementById("globalNetwork").value = "testnet";
+      const p = PRESET_TXS[num];
+      document.getElementById("vTxHash").value = p.txHash;
+      document.getElementById("vRecipient").value = p.recipient;
+      document.getElementById("vAmount").value = p.amount;
+      document.getElementById("vAsset").value = p.asset;
+      document.getElementById("vMemo").value = p.memo;
+      verifyLiveTx();
+    }
+
+    document.getElementById("btnCheckNetwork").addEventListener("click", runNetworkPreflight);
+    document.getElementById("btnPreflightAccount").addEventListener("click", runAccountPreflight);
+    document.getElementById("btnPreflightAsset").addEventListener("click", runAssetPreflight);
+    document.getElementById("btnBuildChallenge").addEventListener("click", buildChallenge);
+    document.getElementById("btnVerifyTx").addEventListener("click", verifyLiveTx);
+
+    // Auto-run network preflight and Tx #1 verification on page load for instant live verification.
+    window.addEventListener("DOMContentLoaded", () => {
+      runNetworkPreflight();
+      verifyLiveTx();
+    });
+  </script>
+</body>
+</html>
