@@ -4,7 +4,7 @@
 `stellar-agent-rail`
 
 ## Tagline (One-Liner)
-Autonomous AI agent payment (HTTP 402 x402) and Horizon/Soroban preflight rail for Stellar: TypeScript SDK, 7-tool stdio MCP server, CLI, and live interactive workbench.
+Post-quantum hardened autonomous AI agent payment (HTTP 402 x402) and Horizon/Soroban preflight rail for Stellar: TypeScript SDK, 9-tool stdio MCP server, NIST FIPS 203/204 hybrid security layer, CLI, and live interactive workbench.
 
 ## Links
 - **GitHub Repository:** `https://github.com/cy53rg/stellar-agent-rail`
@@ -29,7 +29,8 @@ Autonomous AI agents are rapidly becoming first-class economic actors paying for
   - `verifyStellarX402Payment` checking Horizon `/transactions/{hash}` and `/operations` (`payment`, `path_payment_strict_receive`, `path_payment_strict_send`, `create_account`) using `BigInt` stroop arithmetic and constant-time memo verification.
   - `FileReplayStore` using atomic temp-file + rename persistence to block replay attacks across process restarts.
   - `withStellarX402` standard Web Fetch middleware turning any API route into a Stellar-monetized agent endpoint.
-- **7-Tool stdio MCP Server (`src/mcp/server.ts`):** Ready for Claude Desktop, Cursor, and autonomous agent frameworks (`stellar_preflight_network`, `stellar_preflight_account`, `stellar_preflight_asset`, `stellar_x402_challenge`, `stellar_x402_verify`, `stellar_build_payment_uri`, `stellar_soroban_health`).
+- **9-Tool stdio MCP Server (`src/mcp/server.ts`):** Ready for Claude Desktop, Cursor, and autonomous agent frameworks (`stellar_preflight_network`, `stellar_preflight_account`, `stellar_preflight_asset`, `stellar_x402_challenge`, `stellar_x402_verify`, `stellar_build_payment_uri`, `stellar_soroban_health`, `stellar_pq_readiness`, `stellar_pq_attest_receipt`).
+- **Post-Quantum Security & Cryptographic Agility (`src/pq/index.ts`, `cbom.json`):** Ships native NIST FIPS 203 (`X25519+ML-KEM-768` + `AES-256-GCM`) HNDL-resistant envelope encryption for sensitive settlement logs, hybrid NIST FIPS 204 (`Ed25519+ML-DSA-65`) receipt co-signing with compact 32-byte `SHA3-256` `X-PQ-Commitment` HTTP headers (staying strictly inside 8 KB header budgets), zero-dependency `WOTS-SHA3-256` hash-based fallback, deterministic `PASS / WARN / FAIL` Stellar quantum-readiness auditing, and a CI-verified CycloneDX 1.6 `cbom.json`.
 - **CLI & Ephemeral Testnet Demo (`src/cli/index.ts`):** Run `stellar-agent-rail testnet-demo` to execute a full live Friendbot -> Preflight -> Signed Payment -> Horizon x402 Verification loop in one command.
 - **Zero-Backend Interactive Workbench (`web/index.html`):** Hosted on GitHub Pages so judges can test live Horizon/Soroban telemetry, inspect accounts/USDC issuer risk, generate x402 challenges, and verify our live Testnet transactions directly in the browser.
 
@@ -47,7 +48,7 @@ Executed against Stellar Testnet Protocol 30 (`horizon-testnet.stellar.org` and 
 - `@stellar/stellar-sdk` v13
 - `@modelcontextprotocol/sdk` v1.12 (`StdioServerTransport` + `InMemoryTransport` E2E tests)
 - `zod` v3.24
-- `vitest` v3.2 (22 passing unit + E2E tests including TOCTOU concurrent replay lock, anti-memo-spoofing, and cross-resource challenge replay guards)
+- `vitest` v3.2 (26 passing unit + E2E tests including NIST FIPS 203/204 PQ tamper/downgrade/budget checks, TOCTOU concurrent replay lock, anti-memo-spoofing, and cross-resource challenge replay guards)
 - GitHub Actions CI + GitHub Pages
 
 ## Team

@@ -16,6 +16,16 @@ import {
   verifyStellarX402Payment,
   type ReplayStore
 } from "../x402/index.js";
+import {
+  checkPqPayloadBudget,
+  detectPqCapabilities,
+  evaluatePqReadiness,
+  generateHybridSigningKeys,
+  signHybridMlDsaReceipt,
+  signHybridWotsReceipt,
+  verifyHybridMlDsaReceipt,
+  verifyHybridWotsReceipt
+} from "../pq/index.js";
 
 const networkSchema = z.enum(["testnet", "mainnet"]).default("testnet");
 
@@ -32,7 +42,7 @@ export function createStellarMcpServer(options?: StellarMcpServerOptions): McpSe
 
   const server = new McpServer({
     name: "stellar-agent-rail",
-    version: "0.1.0"
+    version: "0.2.0"
   });
 
   server.tool(
@@ -223,6 +233,104 @@ export function createStellarMcpServer(options?: StellarMcpServerOptions): McpSe
       });
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }]
+      };
+    }
+  );
+
+  server.tool(
+    "stellar_pq_readiness",
+    "Assess Post-Quantum (NIST FIPS 203/204) cryptographic readiness, Ed25519 key exposure, HNDL encryption posture, and migration milestones for a Stellar account or agent rail.",
+    {
+      accountId: z.string().describe("G-prefixed Stellar Ed25519 public key"),
+      isSmartAccount: z.boolean().default(false).describe("Whether account uses Soroban smart account or rotatable multi-sig"),
+      outboundTxCount: z.number().int().min(0).default(0).describe("Number of prior outbound transactions"),
+      hasHybridReceipts: z.boolean().default(true).describe("Whether hybrid Ed25519+ML-DSA-65 receipts are active"),
+      tlsHybridKex: z.boolean().default(true).describe("Whether TLS 1.3 X25519MLKEM768 is active")
+    },
+    async ({ accountId, isSmartAccount, outboundTxCount, hasHybridReceipts, tlsHybridKex }) => {
+      const result = evaluatePqReadiness({
+        address: accountId,
+        isSmartAccount,
+        outboundTxCount,
+        hasHybridReceipts,
+        hasCbom: true,
+        tlsHybridKex
+      });
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }]
+      };
+    }
+  );
+
+  server.tool(
+    "stellar_pq_attest_receipt",
+    "Generate and self-verify a Post-Quantum settlement attestation (native Ed25519+ML-DSA-65 when supported, with zero-dependency Ed25519+WOTS+-SHA256 fallback) plus 32-byte SHA3-256 pqCommitment.",
+    {
+      txHash: z.string().describe("64-character hex Stellar transaction hash"),
+      recipient: z.string().describe("Merchant Stellar public key (G...)"),
+      amount: z.string().describe("Settled decimal amount"),
+      asset: z.string().default("XLM").describe("Settled asset code"),
+      network: networkSchema.describe("Stellar network: testnet or mainnet")
+    },
+    async ({ txHash, recipient, amount, asset, network }) => {
+      const caps = detectPqCapabilities();
+      const keys = generateHybridSigningKeys();
+      const payload = { txHash, recipient, amount, asset, network };
+      if (caps.nativeMlDsa65 && keys.mlDsa65) {
+        const receipt = signHybridMlDsaReceipt(
+          payload,
+          keys.ed25519.privateKey,
+          keys.mlDsa65.privateKey
+        );
+        const verified = verifyHybridMlDsaReceipt(
+          receipt,
+          keys.ed25519.publicKey,
+          keys.mlDsa65.publicKey
+        );
+        const budget = checkPqPayloadBudget(receipt, 8192);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                {
+                  mode: "hybrid-ml-dsa-65",
+                  verified,
+                  cryptoVersion: receipt.cryptoVersion,
+                  sigAlg: receipt.sigAlg,
+                  pqCommitment: receipt.pqCommitment,
+                  budget,
+                  receipt
+                },
+                null,
+                2
+              )
+            }
+          ]
+        };
+      }
+      const receipt = signHybridWotsReceipt(payload, keys.ed25519.privateKey, keys.wots);
+      const verified = verifyHybridWotsReceipt(receipt, keys.ed25519.publicKey, keys.wots.publicKey);
+      const budget = checkPqPayloadBudget(receipt, 8192);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                mode: "hybrid-wots-sha256",
+                verified,
+                cryptoVersion: receipt.cryptoVersion,
+                sigAlg: receipt.sigAlg,
+                pqCommitment: receipt.pqCommitment,
+                budget,
+                receipt
+              },
+              null,
+              2
+            )
+          }
+        ]
       };
     }
   );

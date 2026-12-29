@@ -58,3 +58,31 @@ export {
   runStdioMcpServer,
   type StellarMcpServerOptions
 } from "./mcp/server.js";
+
+export * from "./pq/index.js";
+
+export {
+  checkPqPayloadBudget,
+  decryptHybridHndl,
+  detectPqCapabilities,
+  encryptHybridHndl,
+  evaluatePqReadiness,
+  generateHybridSigningKeys,
+  generateWotsKeyPair,
+  signHybridMlDsaReceipt,
+  signHybridWotsReceipt,
+  signWots,
+  verifyHybridMlDsaReceipt,
+  verifyHybridWotsReceipt,
+  verifyWots,
+  type HybridHndlEnvelope,
+  type HybridMlDsaReceipt,
+  type HybridWotsReceipt,
+  type PqCapabilities,
+  type PqFinding,
+  type PqPayloadBudgetResult,
+  type PqReadinessInput,
+  type PqReadinessReport,
+  type WotsKeyPair,
+  type WotsSignature
+} from "./pq/index.js";

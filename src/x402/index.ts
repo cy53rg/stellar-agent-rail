@@ -12,6 +12,20 @@ import {
   type StellarNetworkName
 } from "../config/networks.js";
 import type { FetchLike } from "../horizon/preflight.js";
+import {
+  signHybridMlDsaReceipt,
+  signHybridWotsReceipt,
+  type HybridMlDsaReceipt,
+  type HybridWotsReceipt,
+  type WotsKeyPair
+} from "../pq/index.js";
+import type { KeyObject } from "node:crypto";
+
+export interface StellarPqSigner {
+  ed25519: { publicKey: KeyObject; privateKey: KeyObject };
+  mlDsa65: { publicKey: KeyObject; privateKey: KeyObject } | null;
+  wots: WotsKeyPair;
+}
 
 export interface StellarX402ChallengeInput {
   recipient: string;
@@ -27,6 +41,8 @@ export interface StellarX402ChallengeInput {
 
 export interface StellarX402Challenge {
   version: "stellar-x402-v1";
+  cryptoVersion: "1";
+  sigAlg: "Ed25519+ML-DSA-65";
   challengeId: string;
   network: StellarNetworkName;
   networkPassphrase: string;
@@ -258,6 +274,8 @@ export function createStellarX402Challenge(
 
   return {
     version: "stellar-x402-v1",
+    cryptoVersion: "1",
+    sigAlg: "Ed25519+ML-DSA-65",
     challengeId,
     network,
     networkPassphrase: cfg.networkPassphrase,
@@ -307,6 +325,8 @@ export interface StellarX402VerificationResult {
   requiredAmount: string;
   paidAmount?: string;
   memo: string;
+  pqReceipt?: HybridMlDsaReceipt | HybridWotsReceipt;
+  pqCommitment?: string;
   reason?: string;
 }
 
@@ -580,6 +600,7 @@ export interface WithStellarX402Options {
   fetchImpl?: FetchLike;
   description?: string;
   allowStatelessMemo?: boolean;
+  pqSigner?: StellarPqSigner;
 }
 
 export type FetchHandler = (
@@ -726,11 +747,44 @@ export function withStellarX402(
       activeChallenges.delete(challenge.challengeId);
     }
 
-    const upstreamResponse = await handler(request, verification);
+    let finalVerification = verification;
+    if (options.pqSigner) {
+      const receiptPayload = {
+        txHash: verification.txHash,
+        network: verification.network,
+        recipient: verification.recipient,
+        paidAmount: verification.paidAmount ?? verification.requiredAmount,
+        asset: verification.asset.canonical,
+        memo: verification.memo,
+        ledger: verification.ledger ?? 0
+      };
+      const pqReceipt = options.pqSigner.mlDsa65
+        ? signHybridMlDsaReceipt(
+            receiptPayload,
+            options.pqSigner.ed25519.privateKey,
+            options.pqSigner.mlDsa65.privateKey
+          )
+        : signHybridWotsReceipt(
+            receiptPayload,
+            options.pqSigner.ed25519.privateKey,
+            options.pqSigner.wots
+          );
+      finalVerification = {
+        ...verification,
+        pqReceipt,
+        pqCommitment: pqReceipt.pqCommitment
+      };
+    }
+
+    const upstreamResponse = await handler(request, finalVerification);
     const headers = new Headers(upstreamResponse.headers);
     headers.set("X-Payment-Verified", "true");
-    headers.set("X-Stellar-Tx", verification.txHash);
-    headers.set("X-Stellar-Network", verification.network);
+    headers.set("X-Stellar-Tx", finalVerification.txHash);
+    headers.set("X-Stellar-Network", finalVerification.network);
+    headers.set("X-Crypto-Version", "1");
+    if (finalVerification.pqCommitment) {
+      headers.set("X-PQ-Commitment", finalVerification.pqCommitment);
+    }
 
     return new Response(upstreamResponse.body, {
       status: upstreamResponse.status,

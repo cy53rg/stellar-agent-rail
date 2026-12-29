@@ -1,7 +1,7 @@
 {
   "name": "stellar-agent-rail",
-  "version": "0.1.0",
-  "description": "TypeScript SDK, 7-tool stdio MCP server, CLI, and HTTP 402 x402 payment and Horizon preflight rail for autonomous AI agents on Stellar.",
+  "version": "0.2.0",
+  "description": "Post-quantum hardened TypeScript SDK, 9-tool stdio MCP server, CLI, and HTTP 402 x402 payment and Horizon preflight rail for autonomous AI agents on Stellar.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -28,10 +28,15 @@
     "./mcp": {
       "types": "./dist/mcp/server.d.ts",
       "import": "./dist/mcp/server.js"
+    },
+    "./pq": {
+      "types": "./dist/pq/index.d.ts",
+      "import": "./dist/pq/index.js"
     }
   },
   "files": [
     "dist",
+    "cbom.json",
     "README.md",
     "LICENSE"
   ],

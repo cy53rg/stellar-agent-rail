@@ -12,7 +12,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 describe("MCP server E2E over InMemoryTransport", () => {
-  it("lists all 7 Stellar tools and executes every tool cleanly", async () => {
+  it("lists all 9 Stellar tools (including PQ readiness and receipt attestation) and executes every tool cleanly", async () => {
     const accountId = Keypair.random().publicKey();
     const payer = Keypair.random().publicKey();
     const txHash = "b".repeat(64);
@@ -103,6 +103,8 @@ describe("MCP server E2E over InMemoryTransport", () => {
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual([
       "stellar_build_payment_uri",
+      "stellar_pq_attest_receipt",
+      "stellar_pq_readiness",
       "stellar_preflight_account",
       "stellar_preflight_asset",
       "stellar_preflight_network",
@@ -168,6 +170,24 @@ describe("MCP server E2E over InMemoryTransport", () => {
     });
     expect(verify.verified).toBe(true);
     expect(verify.paidAmount).toBe("3.0000000");
+
+    const pqReadiness = await callJson("stellar_pq_readiness", {
+      accountId,
+      isSmartAccount: true,
+      hasHybridReceipts: true,
+      tlsHybridKex: true
+    });
+    expect(pqReadiness.pqReadiness).toBe("PASS");
+
+    const pqAttest = await callJson("stellar_pq_attest_receipt", {
+      txHash,
+      recipient: accountId,
+      amount: "3.0000000",
+      asset: "XLM",
+      network: "testnet"
+    });
+    expect(pqAttest.verified).toBe(true);
+    expect(pqAttest.pqCommitment).toMatch(/^0x[a-f0-9]{64}$/);
 
     await client.close();
     await server.close();

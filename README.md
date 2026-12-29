@@ -4,7 +4,7 @@
 [![Pages](https://github.com/cy53rg/stellar-agent-rail/actions/workflows/pages.yml/badge.svg)](https://cy53rg.github.io/stellar-agent-rail/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Autonomous AI agent payment and preflight rail for **Stellar**. Combines HTTP 402 (`x402`) memo-bound XLM/USDC settlement, live Horizon account/trustline/issuer preflight, Soroban RPC readiness, SEP-0007 `web+stellar:pay` URIs, crash-safe replay protection (`FileReplayStore`), a 7-tool stdio MCP server, a CLI, and a live browser workbench.
+Post-quantum hardened autonomous AI agent payment and preflight rail for **Stellar**. Combines HTTP 402 (`x402`) memo-bound XLM/USDC settlement, NIST FIPS 203/204 hybrid Post-Quantum cryptography (`X25519+ML-KEM-768` HNDL envelope encryption, `Ed25519+ML-DSA-65` receipt co-signing, `WOTS-SHA3-256` hash-based fallback, and CycloneDX 1.6 `cbom.json`), live Horizon account/trustline/issuer preflight, Soroban RPC readiness, SEP-0007 `web+stellar:pay` URIs, crash-safe replay protection (`FileReplayStore`), a 9-tool stdio MCP server, a CLI, and a live browser workbench.
 
 **Live Interactive Workbench:** [https://cy53rg.github.io/stellar-agent-rail/](https://cy53rg.github.io/stellar-agent-rail/)  
 **Maintained by:** MeshFrontLab
@@ -121,7 +121,7 @@ export const GET = withStellarX402(
 );
 ```
 
-## 7-Tool stdio MCP Server
+## 9-Tool stdio MCP Server
 
 Register in Claude Desktop, Cursor, or any MCP-compatible host:
 
@@ -147,6 +147,8 @@ Register in Claude Desktop, Cursor, or any MCP-compatible host:
 | `stellar_x402_verify` | Verify Stellar tx hash against Horizon (exact stroops, asset, memo, freshness, replay store) |
 | `stellar_build_payment_uri` | Build standards-compliant SEP-0007 `web+stellar:pay` URIs |
 | `stellar_soroban_health` | Query Soroban RPC `getHealth` and `getLatestLedger` |
+| `stellar_pq_readiness` | Assess Post-Quantum readiness (`PASS / WARN / FAIL`), Ed25519 key exposure, HNDL posture, and payload budgets |
+| `stellar_pq_attest_receipt` | Generate and verify NIST FIPS 204 hybrid `Ed25519+ML-DSA-65` (or `WOTS-SHA3-256`) receipts and 32-byte `SHA3-256` `pqCommitment` |
 
 ## CLI Reference
 
@@ -170,8 +172,10 @@ stellar-agent-rail x402-challenge --recipient GDNDEY53XPY36HM43D7QMPSODN6FPHHXWR
 stellar-agent-rail x402-verify --tx 03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11 --recipient GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF --amount 2.5 --memo x402:9b22dd9c640f4b9eb6b9e07 --network testnet
 ```
 
-## Security & Precision Guarantees
+## Post-Quantum Security & Precision Guarantees
 
+- **NIST FIPS 203/204 Hybrid Cryptography (`src/pq/index.ts`):** Native zero-dependency `X25519+ML-KEM-768` + `HKDF-SHA-256` + `AES-256-GCM` HNDL-resistant envelope encryption, hybrid `Ed25519+ML-DSA-65` x402 settlement receipt co-signing with 32-byte `SHA3-256` `pqCommitment` HTTP headers (`X-PQ-Commitment`, `X-Crypto-Version: 1`), and zero-dependency `WOTS-SHA3-256` hash-based fallback signatures.
+- **Cryptographic Bill of Materials ([`cbom.json`](cbom.json)):** CycloneDX 1.6 inventory validated automatically in CI alongside 1-bit tamper rejection, algorithm-downgrade rejection, and cookie/HTTP-header payload-size budget assertions.
 - **Zero floating-point math:** All XLM and credit asset amounts are converted to integer `BigInt` stroops (`1 unit = 10,000,000 stroops`).
 - **Constant-time memo comparison:** Uses `node:crypto` `timingSafeEqual` on UTF-8 byte buffers.
 - **Atomic crash-safe replay store:** `FileReplayStore` writes to a PID-scoped temporary file and atomically renames over the target JSON file so redeemed transaction hashes cannot be replayed after a crash or restart.
