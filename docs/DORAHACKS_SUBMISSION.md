@@ -48,7 +48,7 @@ Executed against Stellar Testnet Protocol 30 (`horizon-testnet.stellar.org` and 
 - `@stellar/stellar-sdk` v13
 - `@modelcontextprotocol/sdk` v1.12 (`StdioServerTransport` + `InMemoryTransport` E2E tests)
 - `zod` v3.24
-- `vitest` v3.2 (26 passing unit + E2E tests including NIST FIPS 203/204 PQ tamper/downgrade/budget checks, TOCTOU concurrent replay lock, anti-memo-spoofing, and cross-resource challenge replay guards)
+- `vitest` v3.2 (28 passing unit + E2E tests including NIST FIPS 203/204 PQ tamper/downgrade/budget checks, TOCTOU concurrent replay lock, anti-memo-spoofing, and cross-resource challenge replay guards)
 - GitHub Actions CI + GitHub Pages
 
 ## Team

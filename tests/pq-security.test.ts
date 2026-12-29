@@ -70,7 +70,8 @@ describe("stellar-agent-rail post-quantum security", () => {
 
   it("verifies native ML-KEM-768 and ML-DSA-65 hybrid flows when supported", () => {
     const caps = detectPqCapabilities();
-    if (!caps.nativeMlKem768 || !caps.nativeMlDsa65) return;
+    expect(caps.nativeMlKem768, "Node 24.7+ with OpenSSL 3.5+ native ML-KEM-768 is required").toBe(true);
+    expect(caps.nativeMlDsa65, "Node 24.7+ with OpenSSL 3.5+ native ML-DSA-65 is required").toBe(true);
 
     const nativeC = crypto as unknown as {
       generateKeyPairSync(alg: string): { publicKey: crypto.KeyObject; privateKey: crypto.KeyObject };

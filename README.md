@@ -37,7 +37,7 @@ Every payment and preflight check in this repository was executed live against *
 ```
 AI Agent / MCP Client (Claude, Cursor, Custom Agent)
         |
-        +--> 7-Tool stdio MCP Server (src/mcp/server.ts)
+        +--> 9-Tool stdio MCP Server (src/mcp/server.ts)
         +--> TypeScript SDK & Web Fetch Middleware (src/x402/index.ts, src/horizon/preflight.ts)
         +--> CLI (src/cli/index.ts)
         |
