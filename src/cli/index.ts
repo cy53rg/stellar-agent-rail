@@ -61,7 +61,7 @@ Usage:
   stellar-agent-rail preflight-account <accountId> [--network testnet|mainnet] [--asset XLM|USDC|CODE:ISSUER] [--amount 1.0] [--role payer|recipient]
   stellar-agent-rail preflight-asset <XLM|USDC|CODE:ISSUER> [--network testnet|mainnet]
   stellar-agent-rail x402-challenge --recipient <G...> --amount <decimal> [--asset XLM] [--resource /api/tool] [--network testnet|mainnet] [--ttl 300]
-  stellar-agent-rail x402-verify --tx <hash> --recipient <G...> --amount <decimal> --memo <memo> [--asset XLM] [--network testnet|mainnet]
+  stellar-agent-rail x402-verify --tx <hash> --recipient <G...> --amount <decimal> --memo <memo> [--asset XLM] [--network testnet|mainnet] [--max-age <seconds, default 3600>]
   stellar-agent-rail testnet-demo
 `);
 }
@@ -224,13 +224,18 @@ async function main(): Promise<void> {
           "Required flags: --tx <hash> --recipient <G...> --amount <decimal> --memo <memo>"
         );
       }
+      const maxAge = flags["max-age"] === undefined ? undefined : Number(flags["max-age"]);
+      if (maxAge !== undefined && !(Number.isSafeInteger(maxAge) && maxAge > 0)) {
+        throw new Error("--max-age must be a whole number of seconds above zero.");
+      }
       const result = await verifyStellarX402Payment({
         txHash: flags.tx,
         recipient: flags.recipient,
         amount: flags.amount,
         memo: flags.memo,
         asset: flags.asset ?? "XLM",
-        network: parseNetwork(flags.network)
+        network: parseNetwork(flags.network),
+        maxLedgerAgeSeconds: maxAge
       });
       console.log(JSON.stringify(result, null, 2));
       return;

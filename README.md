@@ -4,7 +4,32 @@
 [![Pages](https://github.com/cy53rg/stellar-agent-rail/actions/workflows/pages.yml/badge.svg)](https://cy53rg.github.io/stellar-agent-rail/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Post-quantum hardened autonomous AI agent payment and preflight rail for **Stellar**. Combines HTTP 402 (`x402`) memo-bound XLM/USDC settlement, NIST FIPS 203/204 hybrid Post-Quantum cryptography (`X25519+ML-KEM-768` HNDL envelope encryption, `Ed25519+ML-DSA-65` receipt co-signing, `WOTS-SHA3-256` hash-based fallback, and CycloneDX 1.6 `cbom.json`), live Horizon account/trustline/issuer preflight, Soroban RPC readiness, SEP-0007 `web+stellar:pay` URIs, crash-safe replay protection (`FileReplayStore`), a 9-tool stdio MCP server, a CLI, and a live browser workbench.
+Check a Stellar payment before an AI agent sends it, and charge agents for API calls once the payment has really arrived.
+
+- **Who it is for:** developers whose agents pay in XLM or USDC, and API owners who want to charge per request.
+- **Before paying:** checks that the account exists, can receive the asset, keeps its reserve. It also reports whether the issuer can freeze or claw back the asset.
+- **Getting paid:** answers an unpaid request with HTTP 402, then unlocks it only when the matching payment is found on Stellar. With the replay store switched on, as in the API example below, a used payment is refused the second time.
+
+## How to run
+
+You need Node.js 24 or newer. No wallet, key or environment variable is required.
+
+```bash
+git clone https://github.com/cy53rg/stellar-agent-rail
+cd stellar-agent-rail
+npm ci
+npm run build
+node dist/cli/index.js testnet-demo
+```
+
+The last command creates two throwaway testnet accounts, checks them, issues a payment request, sends a real testnet payment and verifies it on Horizon. It prints a Stellar Expert link so you can confirm the payment yourself. `npm test` runs the 28 automated tests.
+
+## What is finished and what is not
+
+- **Works today on testnet:** account, trustline and issuer checks, payment requests, payment verification, replay protection, the command line tool, the 9 MCP tools and the browser workbench.
+- **No Soroban contract:** this project uses Stellar payments and memos, so there is no contract ID. The transaction links below are the on-chain proof.
+- **Runs off chain:** the post-quantum receipts are signed and checked in Node.js, not by the network. Stellar transactions are still signed with Ed25519.
+- **Not done yet:** it is not published on npm, has not had an outside security audit, and has not been used with real money.
 
 **Live Interactive Workbench:** [https://cy53rg.github.io/stellar-agent-rail/](https://cy53rg.github.io/stellar-agent-rail/)  
 **Maintained by:** MeshFrontLab
@@ -66,7 +91,7 @@ npm test
 Run a fresh live ephemeral Stellar Testnet roundtrip (funds two fresh ephemeral accounts via Friendbot, runs preflight, submits a real x402 memo payment, and verifies it):
 
 ```bash
-npx stellar-agent-rail testnet-demo
+node dist/cli/index.js testnet-demo
 ```
 
 ## SDK Usage
@@ -154,22 +179,23 @@ Register in Claude Desktop, Cursor, or any MCP-compatible host:
 
 ```bash
 # Start stdio MCP server
-stellar-agent-rail serve
+node dist/cli/index.js serve
 
 # Preflight Horizon + Soroban RPC
-stellar-agent-rail preflight-network --network testnet
+node dist/cli/index.js preflight-network --network testnet
 
 # Preflight an account for USDC payout readiness
-stellar-agent-rail preflight-account GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF --network testnet --asset USDC --amount 10
+node dist/cli/index.js preflight-account GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF --network testnet --asset USDC --amount 10
 
 # Inspect canonical USDC issuer flags and adoption
-stellar-agent-rail preflight-asset USDC --network mainnet
+node dist/cli/index.js preflight-asset USDC --network mainnet
 
 # Create an HTTP 402 x402 challenge
-stellar-agent-rail x402-challenge --recipient GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF --amount 2.5 --asset XLM --resource /api/v1/oracle
+node dist/cli/index.js x402-challenge --recipient GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF --amount 2.5 --asset XLM --resource /api/v1/oracle
 
-# Verify a live Stellar transaction receipt
-stellar-agent-rail x402-verify --tx 03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11 --recipient GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF --amount 2.5 --memo x402:9b22dd9c640f4b9eb6b9e07 --network testnet
+# Verify our recorded testnet payment from 28 December 2026.
+# Payments older than one hour are refused by default, so this example allows one year.
+node dist/cli/index.js x402-verify --tx 03ec9393834c662f4ce396047282c62bd408f3679cb765e497a92952c3d8ed11 --recipient GDNDEY53XPY36HM43D7QMPSODN6FPHHXWRWF4E26BCCUT7WQQGBHWSFF --amount 2.5 --memo x402:9b22dd9c640f4b9eb6b9e07 --network testnet --max-age 31536000
 ```
 
 ## Post-Quantum Security & Precision Guarantees
